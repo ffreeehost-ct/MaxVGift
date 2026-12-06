@@ -139,14 +139,32 @@ function setOnline(stats) {
   label.innerHTML = '<span class="dot"></span>' + money(stats.online) + " онлайн";
 }
 
+/* Создаёт или обновляет профиль игрока в базе (бот делает то же на /start). */
+async function ensureUser(tgUser) {
+  const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
+  const digits = String(startParam).replace(/^ref/, "").replace(/\D/g, "");
+  const ref = digits ? Number(digits) : null;
+  try {
+    await rpc("app_bootstrap_user", {
+      p_user_id: tgUser.id,
+      p_username: tgUser.username || "",
+      p_first_name: [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") || "Игрок",
+      p_ref: ref && ref !== tgUser.id ? ref : null,
+    });
+  } catch (error) {
+    /* профиль создастся при следующем открытии или ботом */
+    console.error("bootstrap", error);
+  }
+}
+
 /* ---------------- запуск ---------------- */
 async function boot() {
   if (tg) {
     tg.ready();
     tg.expand();
     try {
-      tg.setHeaderColor("#0B0A10");
-      tg.setBackgroundColor("#0B0A10");
+      tg.setHeaderColor("#0A0716");
+      tg.setBackgroundColor("#0A0716");
     } catch (error) {
       /* старые клиенты Telegram */
     }
@@ -157,7 +175,12 @@ async function boot() {
     state.me = {
       id: tgUser.id,
       name: [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") || tgUser.username || "Игрок",
+      username: tgUser.username || "",
+      photo: tgUser.photo_url || "",
     };
+    /* строку users обычно создаёт бот на /start; если бот был недоступен,
+       мини-приложение заводит её само — иначе профиль не открывается */
+    await ensureUser(tgUser);
   }
 
   document.getElementById("tabbar").addEventListener("click", (event) => {
@@ -206,7 +229,11 @@ async function loadStats() {
 async function refreshProfile(silent) {
   if (!state.me) return;
   try {
-    await rpc("app_heartbeat", { p_user_id: state.me.id });
+    try {
+      await rpc("app_heartbeat", { p_user_id: state.me.id });
+    } catch (error) {
+      /* профиль ещё не создан — user_dashboard ниже подскажет */
+    }
     const data = await rpc("user_dashboard", { p_user_id: state.me.id });
     state.profile = data;
     setBalance(data.user.balance);
@@ -257,6 +284,19 @@ function noTelegramNotice() {
 }
 
 /* ---------------- кейсы ---------------- */
+function caseArt(item) {
+  const top = (item.items || [])
+    .slice()
+    .sort((a, b) => (b.price || 0) - (a.price || 0))
+    .slice(0, 3);
+  const list = top.length ? top : [{ emoji: "🎁" }];
+  return (
+    '<div class="case-art">' +
+    list.map((prize) => '<span class="case-emoji">' + (prize.emoji || "🎁") + "</span>").join("") +
+    "</div>"
+  );
+}
+
 function renderCases() {
   const cards = state.cases
     .map((item) => {
@@ -269,6 +309,7 @@ function renderCases() {
       const price = item.is_free ? "Бесплатно" : money(item.price) + " ⭐";
       return (
         '<div class="case-card">' +
+        caseArt(item) +
         '<div class="case-head"><div><div class="case-name">' + escapeHtml(item.name) + "</div>" +
         '<div class="brand-sub">' + (item.items || []).length + " предметов</div></div>" +
         '<div class="case-price">' + price + "</div></div>" +
@@ -791,12 +832,17 @@ function renderProfile() {
       initials(OWNER.name) +
       "</span>";
 
+  const myPhoto = state.me && state.me.photo;
+  const handle = state.me && state.me.username ? "@" + state.me.username + " · " : "";
+  const myAvatar = myPhoto
+    ? '<img class="avatar" src="' + escapeHtml(myPhoto) + '" alt="" />'
+    : '<span class="avatar">' + initials(name) + "</span>";
+
   view.innerHTML =
-    '<div class="card" style="display:flex;align-items:center;gap:14px">' +
-    '<span class="brand-mark" style="width:52px;height:52px;border-radius:16px;font-size:16px">' +
-    initials(name) +
-    "</span><div><div style='font-size:16px;font-weight:700'>" + escapeHtml(name) +
-    "</div><div class='brand-sub'>ID: " + (state.me ? state.me.id : "—") + "</div></div></div>" +
+    '<div class="profile-head">' + myAvatar +
+    '<div><div style="font-size:16px;font-weight:700">' + escapeHtml(name) +
+    '</div><div class="brand-sub">' + escapeHtml(handle) + "ID: " + (state.me ? state.me.id : "—") +
+    "</div></div></div>" +
     '<div class="stats">' +
     '<div class="stat"><b>' + money(state.balance) + " ⭐</b><span>баланс</span></div>" +
     '<div class="stat"><b>' + money(wagered) + " ⭐</b><span>оборот ставок</span></div>" +
