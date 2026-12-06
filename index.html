@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="#0B0A10" />
+    <title>MaxV Gift</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">MV</span>
+          <div>
+            <div class="brand-name">MaxV Gift</div>
+            <div class="brand-sub" id="onlineLabel">загрузка…</div>
+          </div>
+        </div>
+        <div class="balance-chip" id="balanceChip">
+          <span class="star">★</span>
+          <span id="balanceValue">0</span>
+        </div>
+      </header>
+
+      <main class="view" id="view"></main>
+
+      <nav class="tabbar" id="tabbar">
+        <button class="tab is-active" data-tab="cases"><span>🎁</span>Кейсы</button>
+        <button class="tab" data-tab="games"><span>🎮</span>Игры</button>
+        <button class="tab" data-tab="inventory"><span>🎒</span>Инвентарь</button>
+        <button class="tab" data-tab="wallet"><span>⭐</span>Кошелёк</button>
+        <button class="tab" data-tab="profile"><span>👤</span>Профиль</button>
+      </nav>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+    <div class="sheet" id="sheet" hidden>
+      <div class="sheet-card" id="sheetCard"></div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
